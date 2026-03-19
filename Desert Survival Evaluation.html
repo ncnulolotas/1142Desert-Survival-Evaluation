@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desert Survival Expert Evaluation</title>
+  
+  <!-- React & ReactDOM -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin=""></script>
+  
+  <!-- Babel for in-browser JSX compilation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS for Excel Multi-sheet Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bcg: {
+              DEFAULT: '#00543D', // BCG Green
+              dark: '#003324',
+              light: '#E5F0EC',
+              darkbg: '#121212',
+              carddark: '#1E1E1E'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    body { 
+      transition: background-color 0.3s, color 0.3s; 
+      margin: 0;
+      padding: 0;
+    }
+    
+    .infographic-bar {
+      transition: height 1s ease-out, width 1s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-bcg-darkbg text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+  
+  <!-- React App Root Container -->
+  <div id="root" class="flex-grow flex flex-col"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // === Score Mapping ===
+    const SCORE_MAP_A = { 'a': 0, 'b': 1, 'c': 1, 'd': 1, 'e': 0, 'f': 1, 'g': 0, 'h': 0 };
+    const SCORE_MAP_B = { 'a': 4, 'b': 4, 'c': 3, 'd': 1, 'e': 3, 'f': 2 };
+
+    const SCORE_MAP_C = [
+      { group: { '1': 4, '2': 3, '3': 2, '4': 1 }, use: { 'a': 4, 'b': 1, 'c': 3, 'd': 3 } }, // 1
+      { group: { '1': 2, '2': 1, '3': 2, '4': 3 }, use: { 'a': 3, 'b': 3, 'c': 1, 'd': 0 } }, // 2
+      { group: { '1': 4, '2': 3, '3': 2, '4': 1 }, use: { 'a': 4, 'b': 2, 'c': 4, 'd': 1 } }, // 3
+      { group: { '1': 4, '2': 3, '3': 2, '4': 1 }, use: { 'a': 4, 'b': 4, 'c': 4, 'd': 1 } }, // 4
+      { group: { '1': 1, '2': 2, '3': 3, '4': 4 }, use: { 'a': 3, 'b': 4, 'c': 1, 'd': 3 } }, // 5
+      { group: { '1': 1, '2': 2, '3': 3, '4': 4 }, use: { 'a': 3, 'b': 4, 'c': 4, 'd': 1 } }, // 6
+      { group: { '1': 3, '2': 2, '3': 1, '4': 2 }, use: { 'a': 1, 'b': 4, 'c': 4, 'd': 4 } }, // 7
+      { group: { '1': 3, '2': 2, '3': 1, '4': 2 }, use: { 'a': 4, 'b': 1, 'c': 2, 'd': 2 } }, // 8
+      { group: { '1': 1, '2': 2, '3': 3, '4': 4 }, use: { 'a': 3, 'b': 4, 'c': 1, 'd': 4 } }, // 9
+      { group: { '1': 2, '2': 1, '3': 2, '4': 3 }, use: { 'a': 1, 'b': 2, 'c': 3, 'd': 4 } }, // 10
+      { group: { '1': 1, '2': 2, '3': 3, '4': 4 }, use: { 'a': 4, 'b': 4, 'c': 1, 'd': 2 } }, // 11
+      { group: { '1': 2, '2': 1, '3': 2, '4': 3 }, use: { 'a': 1, 'b': 3, 'c': 2, 'd': 1 } }, // 12
+      { group: { '1': 3, '2': 2, '3': 1, '4': 2 }, use: { 'a': 3, 'b': 3, 'c': 1, 'd': 3 } }, // 13
+      { group: { '1': 4, '2': 3, '3': 2, '4': 1 }, use: { 'a': 4, 'b': 4, 'c': 4, 'd': 1 } }, // 14
+      { group: { '1': 2, '2': 1, '3': 2, '4': 3 }, use: { 'a': 1, 'b': 4, 'c': 4, 'd': 3 } }, // 15
+      { group: { '1': 3, '2': 2, '3': 1, '4': 2 }, use: { 'a': 2, 'b': 2, 'c': 1, 'd': 0 } }, // 16
+    ];
+
+    // === CSV Utilities ===
+    const parseCSVLine = (str, delimiter = ',') => {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < str.length; i++) {
+        const char = str[i];
+        if (char === '"' && str[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === delimiter && !inQuotes) {
+          result.push(current);
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current);
+      return result;
+    };
+
+    const serializeCSVRow = (row) => {
+      return row.map(cell => {
+        if (cell === null || cell === undefined) return '""';
+        const str = String(cell);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return `"${str}"`;
+      }).join(',');
+    };
+
+    // === Icons ===
+    const IconSun = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>;
+    const IconMoon = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>;
+    const IconLogo = ({ size = 24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-bcg dark:text-bcg-light"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>;
+    const IconLock = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+
+
+    // === Main Evaluation Application ===
+    const EvaluationApp = ({ language, toggleTheme, darkMode, setLanguage }) => {
+      const [allFilesData, setAllFilesData] = useState(null);
+      const [allProcessedData, setAllProcessedData] = useState(null);
+      
+      const [showDetails, setShowDetails] = useState(false); // 控制詳細得分檢視是否展開
+      const [error, setError] = useState(null);
+
+      const scrollToTop = () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const texts = {
+        zh: {
+          headerTitle: '顧問評量系統',
+          appTitle: '沙漠求生 專家意見評量',
+          uploadCsv: '匯入分析資料 (CSV)',
+          process: '執行計分運算',
+          exportCsv: '匯出分析報告',
+          studentInfo: '受測者資訊',
+          results: '評量總結報告',
+          scoreA: 'Part A (主要克服問題)',
+          scoreB: 'Part B (基本求生策略)',
+          scoreC: 'Part C (物品選擇運用)',
+          totalScore: '最終評分',
+          errorUpload: '資料解析失敗，請確認上傳了正確的 CSV 格式檔案。',
+          noData: '尚未載入任何評量資料',
+          individual: '個人決策 (Y)',
+          team: '團隊決策 (T)',
+          group: '組織/組別',
+          studentId: '識別碼/學號',
+          name: '受測者姓名',
+          preview: '資料結構預覽',
+          footerCopy: '© {year} All rights reserved. (for Educational Use only)',
+          hint: '系統提示：計算完成後，請點擊上方「匯出分析報告」下載包含完整計分細節的 CSV 檔案。',
+          scoreAnalysis: '得分結構分析',
+          maxScore: '理論滿分參考',
+          detailedBreakdown: '詳細得分檢視',
+          choice: '選擇',
+          description: '描述內容',
+          score: '得分',
+          item: '物品',
+          rank: '分群',
+          usage: '運用',
+          calc: '計算',
+          subtotal: '單項總分',
+          showDetails: '展開詳細分析',
+          hideDetails: '收合詳細分析'
+        },
+        en: {
+          headerTitle: 'Consulting Evaluation',
+          appTitle: 'Desert Survival Expert Assessment',
+          uploadCsv: 'Import Data (CSV)',
+          process: 'Execute Scoring',
+          exportCsv: 'Export Report',
+          studentInfo: 'Subject Information',
+          results: 'Evaluation Summary',
+          scoreA: 'Part A (Key Challenges)',
+          scoreB: 'Part B (Basic Strategy)',
+          scoreC: 'Part C (Item Utilization)',
+          totalScore: 'Final Score',
+          errorUpload: 'Data parsing failed. Please ensure a valid CSV file is uploaded.',
+          noData: 'No evaluation data loaded.',
+          individual: 'Individual (Y)',
+          team: 'Team (T)',
+          group: 'Organization/Group',
+          studentId: 'ID/Student ID',
+          name: 'Subject Name',
+          preview: 'Data Structure Preview',
+          footerCopy: '© {year} All rights reserved. (for Educational Use only)',
+          hint: 'System Notice: Upon successful calculation, please click "Export Report" to download the complete scoring details in CSV format.',
+          scoreAnalysis: 'Score Structure Analysis',
+          maxScore: 'Theoretical Max Reference',
+          detailedBreakdown: 'Detailed Breakdown',
+          choice: 'Choice',
+          description: 'Description',
+          score: 'Score',
+          item: 'Item',
+          rank: 'Rank',
+          usage: 'Usage',
+          calc: 'Calc',
+          subtotal: 'Total',
+          showDetails: 'Show Detailed Breakdown',
+          hideDetails: 'Hide Detailed Breakdown'
+        }
+      };
+
+      const t = texts[language];
+
+      const handleFileUpload = async (event) => {
+        const files = Array.from(event.target.files);
+        if (files.length === 0) return;
+
+        try {
+          const filePromises = files.map(file => {
+            return new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                const text = e.target.result;
+                let delimiter = ',';
+                const firstLine = text.split('\n')[0];
+                if (firstLine.includes('\t')) delimiter = '\t';
+                
+                const rows = text.split('\n').map(row => parseCSVLine(row.trim(), delimiter));
+                
+                const info = {};
+                rows.slice(0, 5).forEach(row => {
+                  if (row.length >= 2) {
+                     if (row[0].includes('組別') || row[0].includes('Group')) info.group = row[1];
+                     if (row[0].includes('學號') || row[0].includes('ID')) info.studentId = row[1];
+                     if (row[0].includes('姓名') || row[0].includes('Name')) info.name = row[1];
+                  }
+                });
+                resolve({ fileName: file.name, rows, info });
+              };
+              reader.onerror = () => reject(new Error('Read error'));
+              reader.readAsText(file);
+            });
+          });
+
+          const parsedFiles = await Promise.all(filePromises);
+          
+          setAllFilesData(parsedFiles);
+          setAllProcessedData(null);
+          setShowDetails(false);
+          setError(null);
+        } catch (err) {
+          setError(t.errorUpload);
+          setAllFilesData(null);
+        }
+      };
+
+      const calculateScores = () => {
+        if (!allFilesData || allFilesData.length === 0) return;
+
+        const results = allFilesData.map(fileObj => {
+          let currentSection = null;
+          let currentEntity = null; 
+          let hasTeamData = false;
+
+          const totals = {
+            Y: { A: 0, B: 0, C: 0 },
+            T: { A: 0, B: 0, C: 0 }
+          };
+
+          const details = {
+            Y: { A: [], B: [], C: [] },
+            T: { A: [], B: [], C: [] }
+          };
+
+          const newCsvData = fileObj.rows.map(row => {
+            if (!row || row.length === 0 || row[0] === '') return row;
+            const firstCol = row[0].trim();
+
+            if (firstCol.includes('個人 (Y)') || firstCol.includes('Individual (Y)') || firstCol.includes('You (Y)')) {
+              currentEntity = 'Y';
+              return row;
+            } else if (firstCol.includes('團隊 (T)') || firstCol.includes('Team (T)')) {
+              currentEntity = 'T';
+              hasTeamData = true;
+              return row;
+            } 
+            
+            else if (firstCol.includes('A. 主要需克服的問題') || firstCol.includes('A. Key Challenges')) {
+              currentSection = 'A';
+              return [...row, '', language === 'zh' ? '專家得分' : 'Expert Score'];
+            } else if (firstCol.includes('B. 基本求生策略') || firstCol.includes('B. Basic Strategy')) {
+              currentSection = 'B';
+              return [...row, '', language === 'zh' ? '專家得分' : 'Expert Score'];
+            } else if (firstCol.includes('C. 物品選擇與運用') || firstCol.includes('C. Item Utilization') || firstCol.includes('C. Item Selection')) {
+              currentSection = 'C';
+              return row; 
+            } else if (firstCol === '物品 (Items)' || firstCol === 'Items') {
+              return [...row, 
+                language === 'zh' ? '選擇得分' : 'Group Score', 
+                language === 'zh' ? '運用得分' : 'Use Score', 
+                language === 'zh' ? '單項總分' : 'Item Total'
+              ];
+            }
+
+            if (currentEntity && currentSection && firstCol) {
+              if (currentSection === 'A' && /^[a-h]$/i.test(firstCol)) {
+                const val = firstCol.toLowerCase();
+                const score = SCORE_MAP_A[val] !== undefined ? SCORE_MAP_A[val] : 0;
+                totals[currentEntity].A += score;
+                details[currentEntity].A.push({ choice: firstCol, text: row[1] || '', score });
+                return [...row, score];
+              } else if (currentSection === 'B' && /^[a-f]$/i.test(firstCol)) {
+                const val = firstCol.toLowerCase();
+                const score = SCORE_MAP_B[val] !== undefined ? SCORE_MAP_B[val] : 0;
+                totals[currentEntity].B += score;
+                details[currentEntity].B.push({ choice: firstCol, text: row[1] || '', score });
+                return [...row, score];
+              } else if (currentSection === 'C') {
+                const match = firstCol.match(/^\((\d+)\)/);
+                if (match) {
+                  const itemIdx = parseInt(match[1], 10) - 1; 
+                  const groupStr = row[1] ? row[1].trim() : '';
+                  const useStr = row[2] ? row[2].trim().toLowerCase() : '';
+
+                  let gScore = 0;
+                  let uScore = 0;
+
+                  if (SCORE_MAP_C[itemIdx]) {
+                    gScore = SCORE_MAP_C[itemIdx].group[groupStr] || 0;
+                    uScore = SCORE_MAP_C[itemIdx].use[useStr] || 0;
+                  }
+
+                  const itemTotal = gScore * uScore;
+                  totals[currentEntity].C += itemTotal;
+                  details[currentEntity].C.push({ item: firstCol, rank: groupStr, use: useStr, gScore, uScore, itemTotal });
+                  return [...row, gScore, uScore, itemTotal];
+                }
+              }
+            }
+            return [...row];
+          });
+
+          totals.Y.total = (totals.Y.A + totals.Y.B) * totals.Y.C;
+          totals.T.total = (totals.T.A + totals.T.B) * totals.T.C;
+
+          // --- Append Evaluation Summary to CSV ---
+          newCsvData.push(['']);
+          newCsvData.push(['', language === 'zh' ? '--- 評量結果總結 ---' : '--- Evaluation Summary ---', '']);
+          newCsvData.push([language === 'zh' ? '項目' : 'Item', t.individual, t.team]);
+          newCsvData.push([t.scoreA, totals.Y.A, hasTeamData ? totals.T.A : 'N/A']);
+          newCsvData.push([t.scoreB, totals.Y.B, hasTeamData ? totals.T.B : 'N/A']);
+          newCsvData.push([t.scoreC, totals.Y.C, hasTeamData ? totals.T.C : 'N/A']);
+          newCsvData.push([t.totalScore, totals.Y.total, hasTeamData ? totals.T.total : 'N/A']);
+          newCsvData.push(['']);
+
+          // --- Append Detailed Breakdown to CSV ---
+          newCsvData.push([language === 'zh' ? '--- 詳細得分檢視 ---' : '--- Detailed Breakdown ---']);
+          
+          const appendDetailToCsv = (entityData, entityName) => {
+              newCsvData.push(['', entityName, '']);
+              // Part A & B
+              newCsvData.push(['Part A & B', language === 'zh' ? '選項/描述' : 'Choice/Desc', language === 'zh' ? '得分' : 'Score']);
+              entityData.A.forEach(item => newCsvData.push(['Part A', `${item.choice}: ${item.text}`, item.score]));
+              entityData.B.forEach(item => newCsvData.push(['Part B', `${item.choice}: ${item.text}`, item.score]));
+              // Part C
+              newCsvData.push(['Part C', language === 'zh' ? '分群 x 運用' : 'Rank x Usage', language === 'zh' ? '得分' : 'Score']);
+              entityData.C.forEach(item => newCsvData.push([item.item, `${item.rank} x ${item.use} (${item.gScore} x ${item.uScore})`, item.itemTotal]));
+              newCsvData.push(['']);
+          };
+
+          appendDetailToCsv(details.Y, t.individual);
+          if (hasTeamData) {
+              appendDetailToCsv(details.T, t.team);
+          }
+
+          return {
+             fileName: fileObj.fileName,
+             info: fileObj.info,
+             processedRows: newCsvData,
+             scores: { Y: totals.Y, T: hasTeamData ? totals.T : null },
+             details
+          };
+        });
+
+        setAllProcessedData(results);
+      };
+
+      const handleExport = () => {
+        if (!allProcessedData || allProcessedData.length === 0) return;
+        
+        // 建立 Excel workbook
+        const wb = XLSX.utils.book_new();
+
+        allProcessedData.forEach((data, index) => {
+          // 將二維陣列資料轉為 sheet
+          const ws = XLSX.utils.aoa_to_sheet(data.processedRows);
+          
+          // Sheet 名稱不能超過 31 字元，也不能包含特殊字元，預設抓學號或姓名
+          let sheetName = data.info.studentId || data.info.name || `Data_${index + 1}`;
+          sheetName = sheetName.replace(/[\[\]\/\*\?\:\\]/g, '').substring(0, 31);
+          
+          // 防止多個檔案出現同名 Sheet 造成錯誤
+          let finalSheetName = sheetName;
+          let counter = 1;
+          while(wb.SheetNames.includes(finalSheetName)) {
+             finalSheetName = `${sheetName.substring(0, 28)}_${counter}`;
+             counter++;
+          }
+          
+          XLSX.utils.book_append_sheet(wb, ws, finalSheetName);
+        });
+
+        // 產生獨立最後一個總表 (Summary) 工作頁
+        const summaryData = [];
+        summaryData.push([
+          t.group, 
+          t.studentId, 
+          t.name,
+          `${t.individual} Part A`, 
+          `${t.individual} Part B`, 
+          `${t.individual} Part C`, 
+          `${t.individual} ${t.totalScore}`,
+          `${t.team} Part A`, 
+          `${t.team} Part B`, 
+          `${t.team} Part C`, 
+          `${t.team} ${t.totalScore}`
+        ]);
+
+        allProcessedData.forEach(data => {
+          const info = data.info || {};
+          const y = data.scores?.Y || {};
+          const tm = data.scores?.T || {};
+          
+          summaryData.push([
+            info.group || '',
+            info.studentId || '',
+            info.name || '',
+            y.A ?? '', 
+            y.B ?? '', 
+            y.C ?? '', 
+            y.total ?? '',
+            tm.A ?? '', 
+            tm.B ?? '', 
+            tm.C ?? '', 
+            tm.total ?? ''
+          ]);
+        });
+
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, wsSummary, language === 'zh' ? "總覽 Summary" : "Summary");
+
+        const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        XLSX.writeFile(wb, `Evaluation_Report_Batch_${timestamp}.xlsx`);
+      };
+
+      const getBarWidth = (score, max) => {
+        return `${Math.min(100, Math.max(0, (score / max) * 100))}%`;
+      };
+
+      const renderDetailTable = (data, title) => {
+        if (!data || (data.A.length === 0 && data.B.length === 0 && data.C.length === 0)) return null;
+        
+        return (
+          <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-6 shadow-sm flex flex-col h-full">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-3 h-3 bg-bcg rounded-sm"></div>
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">{title}</h3>
+            </div>
+            
+            {/* Part A Detail */}
+            <div className="mb-6">
+              <h4 className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 border-b border-gray-100 dark:border-gray-800 pb-2">{t.scoreA}</h4>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="text-left text-[10px] text-gray-400 dark:text-gray-500 uppercase">
+                    <tr>
+                      <th className="py-2 font-medium w-12">{t.choice}</th>
+                      <th className="py-2 font-medium">{t.description}</th>
+                      <th className="py-2 font-medium text-right w-16">{t.score}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50 dark:divide-gray-800/50">
+                    {data.A.map((item, i) => (
+                      <tr key={`a-${i}`}>
+                        <td className="py-2 font-mono text-gray-600 dark:text-gray-400">{item.choice}</td>
+                        <td className="py-2 text-gray-800 dark:text-gray-300 text-[13px]">{item.text}</td>
+                        <td className="py-2 text-right font-mono font-bold text-bcg dark:text-bcg-light">{item.score}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Part B Detail */}
+            <div className="mb-6">
+              <h4 className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 border-b border-gray-100 dark:border-gray-800 pb-2">{t.scoreB}</h4>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="text-left text-[10px] text-gray-400 dark:text-gray-500 uppercase">
+                    <tr>
+                      <th className="py-2 font-medium w-12">{t.choice}</th>
+                      <th className="py-2 font-medium">{t.description}</th>
+                      <th className="py-2 font-medium text-right w-16">{t.score}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50 dark:divide-gray-800/50">
+                    {data.B.map((item, i) => (
+                      <tr key={`b-${i}`}>
+                        <td className="py-2 font-mono text-gray-600 dark:text-gray-400">{item.choice}</td>
+                        <td className="py-2 text-gray-800 dark:text-gray-300 text-[13px]">{item.text}</td>
+                        <td className="py-2 text-right font-mono font-bold text-bcg dark:text-bcg-light">{item.score}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Part C Detail */}
+            <div className="flex-grow">
+              <h4 className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 border-b border-gray-100 dark:border-gray-800 pb-2">{t.scoreC}</h4>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="text-left text-[10px] text-gray-400 dark:text-gray-500 uppercase">
+                    <tr>
+                      <th className="py-2 font-medium">{t.item}</th>
+                      <th className="py-2 font-medium text-center w-12">{t.rank}</th>
+                      <th className="py-2 font-medium text-center w-12">{t.usage}</th>
+                      <th className="py-2 font-medium text-right w-16">{t.calc}</th>
+                      <th className="py-2 font-medium text-right w-16">{t.subtotal}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50 dark:divide-gray-800/50">
+                    {data.C.map((item, i) => (
+                      <tr key={`c-${i}`} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                        <td className="py-1.5 text-gray-800 dark:text-gray-300 text-[13px] truncate max-w-[140px]" title={item.item}>{item.item}</td>
+                        <td className="py-1.5 text-center font-mono text-gray-600 dark:text-gray-400">{item.rank || '-'}</td>
+                        <td className="py-1.5 text-center font-mono text-gray-600 dark:text-gray-400">{item.use || '-'}</td>
+                        <td className="py-1.5 text-right font-mono text-[10px] text-gray-400 dark:text-gray-500">{item.gScore} × {item.uScore}</td>
+                        <td className="py-1.5 text-right font-mono font-bold text-bcg dark:text-bcg-light">{item.itemTotal}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // 決定要渲染的檔案清單 (如果已經處理過，就顯示詳細數據；否則如果只有匯入就顯示基本結構；兩者都沒有就顯示預設一筆空殼)
+      const renderList = allProcessedData || allFilesData || [{ empty: true }];
+
+      return (
+        <div className="flex-grow flex flex-col font-sans fade-in">
+          {/* Header - Fixed & Clickable for scroll to top */}
+          <header 
+            className="h-16 flex-shrink-0 bg-white dark:bg-bcg-carddark border-b border-gray-200 dark:border-gray-800 px-6 flex justify-between items-center z-20 sticky top-0"
+          >
+            <div 
+              className="flex items-center gap-3 cursor-pointer group"
+              onClick={scrollToTop}
+              title="Scroll to top"
+            >
+              <div className="p-1.5 flex items-center justify-center transition-colors">
+                <IconLogo size={26} />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-gray-900 dark:text-white leading-tight tracking-wider uppercase">{t.headerTitle}</h1>
+                <p className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-0.5">{t.appTitle}</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => setLanguage(lang => lang === 'zh' ? 'en' : 'zh')}
+                className="text-xs font-bold text-gray-500 hover:text-bcg dark:text-gray-400 dark:hover:text-white transition-colors uppercase tracking-widest"
+              >
+                {language === 'zh' ? 'EN' : '繁中'}
+              </button>
+              <div className="w-px h-4 bg-gray-300 dark:bg-gray-700"></div>
+              <button 
+                onClick={toggleTheme}
+                className="text-gray-500 hover:text-bcg dark:text-gray-400 dark:hover:text-white transition-colors"
+                aria-label="Toggle Theme"
+              >
+                {darkMode ? <IconSun /> : <IconMoon />}
+              </button>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+            
+            {/* Control Panel */}
+            <div className="mb-8 border-b border-gray-200 dark:border-gray-800 pb-8">
+              <div className="flex flex-col md:flex-row gap-4 items-end">
+                <div className="flex-1 w-full relative">
+                  <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-widest">{t.uploadCsv}</label>
+                  <div className="relative group">
+                    <input 
+                      type="file" 
+                      accept=".csv"
+                      multiple
+                      onChange={handleFileUpload}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div className="flex items-center px-4 h-10 bg-white dark:bg-bcg-carddark border border-gray-300 dark:border-gray-700 rounded transition-all group-hover:border-bcg dark:group-hover:border-bcg-light shadow-sm">
+                      <span className="text-sm text-gray-700 dark:text-gray-300 font-medium truncate">
+                        {allFilesData 
+                          ? (language==='zh' ? `已載入 ${allFilesData.length} 個檔案` : `${allFilesData.length} files loaded`) 
+                          : (language==='zh' ? "選擇多個 CSV 檔案..." : "Choose CSV files...")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex gap-2 w-full md:w-auto">
+                  <button 
+                    onClick={calculateScores}
+                    disabled={!allFilesData}
+                    className="flex-1 md:flex-none flex items-center justify-center px-6 h-10 bg-bcg hover:bg-bcg-dark text-white text-sm font-semibold rounded shadow-sm disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {t.process}
+                  </button>
+                  <button 
+                    onClick={handleExport}
+                    disabled={!allProcessedData}
+                    className="flex-1 md:flex-none flex items-center justify-center px-6 h-10 bg-white dark:bg-bcg-carddark border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm font-semibold rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {t.exportCsv}
+                  </button>
+                </div>
+              </div>
+              {error && <div className="mt-4 p-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/30 rounded">{error}</div>}
+            </div>
+
+            {/* Layout Grid For Multiple Files */}
+            <div className="space-y-16">
+              {renderList.map((fileItem, idx) => {
+                const isEmpty = !!fileItem.empty;
+                const currentInfo = fileItem.info || {};
+                const currentScores = fileItem.scores || { Y: null, T: null };
+                const currentDetails = fileItem.details || null;
+
+                return (
+                  <div key={idx} className="pb-12 border-b border-gray-200 dark:border-gray-800 last:border-0 last:pb-0">
+                    
+                    {allFilesData && allFilesData.length > 1 && (
+                      <h2 className="text-lg font-bold text-bcg dark:text-bcg-light mb-6 flex items-center gap-2">
+                        <span className="text-xs px-2 py-0.5 bg-gray-200 dark:bg-gray-800 rounded-sm text-gray-500 dark:text-gray-400">
+                          {idx + 1}
+                        </span>
+                        {fileItem.fileName || ''}
+                      </h2>
+                    )}
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                      {/* Left Column: Info */}
+                      <div className="lg:col-span-1 space-y-8">
+                        <div>
+                          <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-4 uppercase tracking-widest">{t.studentInfo}</h2>
+                          <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-5 shadow-sm">
+                            {!isEmpty ? (
+                              <div className="space-y-4">
+                                <div>
+                                  <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest block mb-0.5">{t.group}</span>
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white">{currentInfo.group || '-'}</span>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest block mb-0.5">{t.studentId}</span>
+                                  <span className="text-sm font-mono text-gray-900 dark:text-white">{currentInfo.studentId || '-'}</span>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest block mb-0.5">{t.name}</span>
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white">{currentInfo.name || '-'}</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-xs text-gray-400 dark:text-gray-600 italic py-4">{t.noData}</div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Column: Results & Infographics */}
+                      <div className="lg:col-span-2">
+                        <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-4 uppercase tracking-widest">{t.results}</h2>
+                        
+                        {currentScores.Y ? (
+                          <div className="space-y-6">
+                            {/* Comparative Cards */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              {/* You (Y) Card */}
+                              <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-6 shadow-sm flex flex-col justify-between">
+                                <div>
+                                  <div className="flex items-center gap-2 mb-6">
+                                    <div className="w-3 h-3 bg-bcg rounded-sm"></div>
+                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">{t.individual}</h3>
+                                  </div>
+                                  
+                                  <div className="space-y-4 text-sm mb-6">
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-gray-500 dark:text-gray-400">Part A</span>
+                                      <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.Y.A}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-gray-500 dark:text-gray-400">Part B</span>
+                                      <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.Y.B}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-gray-500 dark:text-gray-400">Part C</span>
+                                      <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.Y.C}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                <div className="pt-4 border-t border-gray-100 dark:border-gray-800">
+                                  <span className="block text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">{t.totalScore}</span>
+                                  <span className="text-4xl font-light text-bcg dark:text-bcg-light tracking-tight">{currentScores.Y.total.toLocaleString()}</span>
+                                </div>
+                              </div>
+
+                              {/* Team (T) Card */}
+                              {currentScores.T ? (
+                                <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-6 shadow-sm flex flex-col justify-between">
+                                  <div>
+                                    <div className="flex items-center gap-2 mb-6">
+                                      <div className="w-3 h-3 bg-gray-800 dark:bg-gray-400 rounded-sm"></div>
+                                      <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">{t.team}</h3>
+                                    </div>
+                                    
+                                    <div className="space-y-4 text-sm mb-6">
+                                      <div className="flex justify-between items-center">
+                                        <span className="text-gray-500 dark:text-gray-400">Part A</span>
+                                        <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.T.A}</span>
+                                      </div>
+                                      <div className="flex justify-between items-center">
+                                        <span className="text-gray-500 dark:text-gray-400">Part B</span>
+                                        <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.T.B}</span>
+                                      </div>
+                                      <div className="flex justify-between items-center">
+                                        <span className="text-gray-500 dark:text-gray-400">Part C</span>
+                                        <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{currentScores.T.C}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="pt-4 border-t border-gray-100 dark:border-gray-800">
+                                    <span className="block text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">{t.totalScore}</span>
+                                    <span className="text-4xl font-light text-gray-900 dark:text-white tracking-tight">{currentScores.T.total.toLocaleString()}</span>
+                                  </div>
+                                </div>
+                              ) : (
+                                 <div className="bg-gray-50 dark:bg-gray-900/50 border border-dashed border-gray-200 dark:border-gray-800 rounded p-6 flex items-center justify-center">
+                                    <span className="text-xs font-medium text-gray-400 dark:text-gray-600 uppercase tracking-widest">No Team Data</span>
+                                 </div>
+                              )}
+                            </div>
+
+                            {/* Infographics */}
+                            <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-6 shadow-sm mt-6">
+                              <h3 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-6">{t.scoreAnalysis}</h3>
+                              
+                              <div className="space-y-6">
+                                {/* Part A Comparison */}
+                                <div>
+                                  <div className="flex justify-between text-xs mb-1.5">
+                                    <span className="font-medium text-gray-700 dark:text-gray-300">Part A (Max: ~4)</span>
+                                  </div>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                      <span className="text-[10px] font-bold w-4 text-gray-400">Y</span>
+                                      <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                        <div className="h-full bg-bcg infographic-bar rounded-full" style={{width: getBarWidth(currentScores.Y.A, 4)}}></div>
+                                      </div>
+                                      <span className="text-xs font-mono w-4 text-right">{currentScores.Y.A}</span>
+                                    </div>
+                                    {currentScores.T && (
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-bold w-4 text-gray-400">T</span>
+                                        <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                          <div className="h-full bg-gray-800 dark:bg-gray-400 infographic-bar rounded-full" style={{width: getBarWidth(currentScores.T.A, 4)}}></div>
+                                        </div>
+                                        <span className="text-xs font-mono w-4 text-right">{currentScores.T.A}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Part B Comparison */}
+                                <div>
+                                  <div className="flex justify-between text-xs mb-1.5">
+                                    <span className="font-medium text-gray-700 dark:text-gray-300">Part B (Max: ~4)</span>
+                                  </div>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                      <span className="text-[10px] font-bold w-4 text-gray-400">Y</span>
+                                      <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                        <div className="h-full bg-bcg infographic-bar rounded-full" style={{width: getBarWidth(currentScores.Y.B, 4)}}></div>
+                                      </div>
+                                      <span className="text-xs font-mono w-4 text-right">{currentScores.Y.B}</span>
+                                    </div>
+                                    {currentScores.T && (
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-bold w-4 text-gray-400">T</span>
+                                        <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                          <div className="h-full bg-gray-800 dark:bg-gray-400 infographic-bar rounded-full" style={{width: getBarWidth(currentScores.T.B, 4)}}></div>
+                                        </div>
+                                        <span className="text-xs font-mono w-4 text-right">{currentScores.T.B}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Part C Comparison */}
+                                <div>
+                                  <div className="flex justify-between text-xs mb-1.5">
+                                    <span className="font-medium text-gray-700 dark:text-gray-300">Part C (Item utilization cumulative)</span>
+                                  </div>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                      <span className="text-[10px] font-bold w-4 text-gray-400">Y</span>
+                                      <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                        <div className="h-full bg-bcg infographic-bar rounded-full" style={{width: getBarWidth(currentScores.Y.C, 200)}}></div>
+                                      </div>
+                                      <span className="text-xs font-mono w-8 text-right">{currentScores.Y.C}</span>
+                                    </div>
+                                    {currentScores.T && (
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-bold w-4 text-gray-400">T</span>
+                                        <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                          <div className="h-full bg-gray-800 dark:bg-gray-400 infographic-bar rounded-full" style={{width: getBarWidth(currentScores.T.C, 200)}}></div>
+                                        </div>
+                                        <span className="text-xs font-mono w-8 text-right">{currentScores.T.C}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                          </div>
+                        ) : (
+                          <div className="bg-white dark:bg-bcg-carddark border border-gray-200 dark:border-gray-800 rounded p-12 shadow-sm flex items-center justify-center h-64">
+                            <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-widest">{t.noData}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Detailed Breakdown Section (Collapsible) */}
+                    {currentDetails && (
+                      <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-800">
+                        <button 
+                          onClick={() => setShowDetails(!showDetails)}
+                          className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-400 mb-6 uppercase tracking-widest hover:text-bcg dark:hover:text-bcg-light transition-colors focus:outline-none"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transform transition-transform duration-300 ${showDetails ? 'rotate-180' : ''}`}>
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                          {showDetails ? t.hideDetails : t.showDetails} ({t.detailedBreakdown})
+                        </button>
+                        
+                        {showDetails && (
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in">
+                            {renderDetailTable(currentDetails.Y, t.individual)}
+                            {currentScores.T ? renderDetailTable(currentDetails.T, t.team) : (
+                              <div className="bg-gray-50 dark:bg-gray-900/50 border border-dashed border-gray-200 dark:border-gray-800 rounded p-6 flex flex-col items-center justify-center min-h-[400px]">
+                                  <span className="text-xs font-medium text-gray-400 dark:text-gray-600 uppercase tracking-widest">No Team Data</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+          </main>
+
+          {/* Footer */}
+          <footer className="h-8 flex-shrink-0 bg-white dark:bg-bcg-carddark border-t border-gray-200 dark:border-gray-800 px-6 flex justify-between items-center text-[10px] font-medium text-gray-400 dark:text-gray-500 tracking-wider transition-colors z-10">
+            <div>
+              {t.footerCopy.replace('{year}', new Date().getFullYear())} | {new Date().toISOString().split('T')[0]} ver.
+            </div>
+            <div>
+              <a href="https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo" target="_blank" rel="noopener noreferrer" className="hover:text-bcg dark:hover:text-bcg-light transition-colors uppercase">
+                Architect: Prof. Shihmin Lo
+              </a>
+            </div>
+          </footer>
+        </div>
+      );
+    };
+
+    // === Root Component with Auth State ===
+    const App = () => {
+      const [isAuthenticated, setIsAuthenticated] = useState(false);
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState('');
+      
+      // Default to English and Dark mode
+      const [language, setLanguage] = useState('en');
+      const [darkMode, setDarkMode] = useState(true);
+
+      const t = {
+        zh: { title: '顧問評量系統登入', placeholder: '請輸入通行碼', submit: '進入系統', error: '通行碼錯誤' },
+        en: { title: 'Consulting System Login', placeholder: 'Enter Passcode', submit: 'Enter', error: 'Invalid Passcode' }
+      };
+
+      useEffect(() => {
+        // Enforce dark mode on initial load
+        setDarkMode(true);
+        document.documentElement.classList.add('dark');
+      }, []);
+
+      const toggleTheme = () => {
+        setDarkMode(!darkMode);
+        if (!darkMode) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      };
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        if (password === 'proflolothebest') {
+          setIsAuthenticated(true);
+          setError('');
+        } else {
+          setError(t[language].error);
+        }
+      };
+
+      if (!isAuthenticated) {
+        return (
+          <div className="flex-grow flex items-center justify-center p-4 bg-gray-50 dark:bg-bcg-darkbg">
+             <div className="absolute top-4 right-6 flex gap-4">
+                 <button onClick={() => setLanguage(lang => lang === 'zh' ? 'en' : 'zh')} className="text-xs font-bold text-gray-500 hover:text-bcg dark:text-gray-400 dark:hover:text-white transition-colors uppercase tracking-widest">
+                   {language === 'zh' ? 'EN' : '繁中'}
+                 </button>
+                 <div className="w-px h-4 bg-gray-300 dark:bg-gray-700"></div>
+                 <button onClick={toggleTheme} className="text-gray-500 hover:text-bcg dark:text-gray-400 dark:hover:text-white transition-colors">
+                   {darkMode ? <IconSun /> : <IconMoon />}
+                 </button>
+             </div>
+
+            <div className="w-full max-w-sm bg-white dark:bg-bcg-carddark p-8 rounded border border-gray-200 dark:border-gray-800 shadow-sm">
+              <div className="flex flex-col items-center mb-8">
+                {/* Logo color fixed here too */}
+                <div className="p-2 mb-4 text-bcg dark:text-bcg-light">
+                   <IconLogo size={42} />
+                </div>
+                <h1 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">{t[language].title}</h1>
+              </div>
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                      <IconLock />
+                    </div>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t[language].placeholder}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md leading-5 bg-white dark:bg-gray-800 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-bcg focus:border-bcg dark:text-white sm:text-sm transition-colors"
+                    />
+                  </div>
+                  {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
+                </div>
+                <button
+                  type="submit"
+                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-bcg hover:bg-bcg-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-bcg transition-colors"
+                >
+                  {t[language].submit}
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      return <EvaluationApp language={language} toggleTheme={toggleTheme} darkMode={darkMode} setLanguage={setLanguage} />;
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+
+</body>
+</html>
